@@ -37,10 +37,10 @@ Completa una sección antes de cada clase de avance. Tres bullets y el commit.
 
 ## Avance 3 · Sesión 25
 
-1. **Qué compila hoy** (comando exacto):
-2. **Qué falla y por qué**:
-3. **Qué sigue**:
-4. **Commit**:
+1. **Qué compila hoy** (comando exacto): `make`; `make test-hito2` pasa 14/14 y `./lenguajito tests/validos/05_shadowing.lj --run` imprime `2` y `1` (la `x` del bloque tapa a la de afuera). `--check` y `--run` funcionan completos desde el Hito 2.
+2. **Qué falla y por qué**: `./lenguajito tests/tac/01_folding.lj --tac` responde "modo --tac todavia sin implementar" y sale con 1, porque todavía no existe el código de tres direcciones: falta la estructura del TAC, la traducción de expresiones y sentencias, el plegado de constantes y la eliminación de código muerto. Por eso `make test-hito3` no pasa.
+3. **Qué sigue**: repartir el Hito 3 según el Plan del Hito 3: `tac.h` y `tac_expr.c` + `plegado.c` (Oscar), `tac.c` (José Manuel), `tac_gen.c` y `--tac` en `compilador.c` (Jordi), `muerto.c` (Héctor), y pruebas propias con su TAC esperado, README, entrega y guion (María). Meta: `make test-hito3` en verde y tag `v0.3-hito3` en la sesión 30.
+4. **Commit**: `9789f41` (el mismo del Hito 2, `v0.2-hito2`)
 
 ---
 
