@@ -2,7 +2,8 @@
  *
  * Hecho (Hito 1): --tokens, --ast y --check (S01, E01, E02, E04).
  * Hecho (Hito 2): --run interpretando el AST (interprete.c).
- * TODO (Hito 3): generar TAC y optimizarlo.
+ * Hecho (Hito 3): --tac genera el TAC (tac_gen.c, tac_expr.c), lo optimiza
+ *                 (plegado.c, muerto.c) y lo imprime (tac.c).
  * TODO (Hito 4): generar ensamblador, ensamblar, enlazar y ejecutar.
  */
 #include <stdio.h>
@@ -14,6 +15,7 @@
 #include "parser.h"
 #include "semantica.h"
 #include "interprete.h"
+#include "tac.h"
 
 /* Lee el archivo completo en memoria. Devuelve NULL si no se pudo abrir. */
 static char *leer_archivo(const char *ruta) {
@@ -71,6 +73,25 @@ int compilar(const char *ruta, const char *modo) {
                 resultado = 1;
             } else {
                 resultado = interpretar(raiz);
+            }
+        } else if (strcmp(modo, "--tac") == 0) {
+            /* Hito 3: la misma revision de --check; si hay errores no se
+             * genera nada. Si no, AST -> TAC -> plegar -> codigo muerto. */
+            int total = sema_check_program(ruta, raiz, errores_sintaxis);
+            if (total > 0) {
+                resultado = 1;
+            } else {
+                Tac *t = tac_nuevo();
+                if (t == NULL || !generar_tac(t, raiz)) {
+                    fprintf(stderr, "%s: no se pudo generar el TAC\n", ruta);
+                    resultado = 1;
+                } else {
+                    /* punto fijo: se repite mientras alguno de los dos pases cambie algo */
+                    while (plegar_constantes(t) + eliminar_codigo_muerto(t) > 0) { }
+                    tac_imprimir(t, stdout);
+                    resultado = 0;
+                }
+                tac_liberar(t);
             }
         } else {
             fprintf(stderr, "%s: modo %s todavia sin implementar\n", ruta, modo);

@@ -1,6 +1,7 @@
 /* semantica.c - tabla de simbolos con ambitos y diagnosticos (--check). */
 #include "semantica.h"
 #include "parser.h"   /* MAX_ERRORES */
+#include "evaluador.h"
 
 #include <stdbool.h>
 #include <stdio.h>
@@ -117,31 +118,14 @@ static void snap_free(Snapshot *s) {
     free(s->vals);
 }
 
-/* Evalúa si una subexpresión es una constante con valor 0 (para E04) */
-static bool is_const_zero(const ASTNode *expr, int *out_val) {
-    if (!expr) return false;
-    if (expr->type == AST_NUM) {
-        if (out_val) *out_val = expr->num_val;
-        return true;
-    }
-    if (expr->type == AST_NEG) {
-        int v = 0;
-        if (is_const_zero(expr->left, &v)) {
-            if (out_val) *out_val = -v;
-            return true;
-        }
-        return false;
-    }
-    if (expr->type == AST_BINARIA) {
-        int l = 0, r = 0;
-        if (is_const_zero(expr->left, &l) && is_const_zero(expr->right, &r)) {
-            if (strcmp(expr->text, "+") == 0) { if (out_val) *out_val = l + r; return true; }
-            if (strcmp(expr->text, "-") == 0) { if (out_val) *out_val = l - r; return true; }
-            if (strcmp(expr->text, "*") == 0) { if (out_val) *out_val = l * r; return true; }
-            if (strcmp(expr->text, "/") == 0 && r != 0) { if (out_val) *out_val = l / r; return true; }
-        }
-    }
-    return false;
+/* E04: el divisor es constante y vale 0. Se calcula con el mismo evaluador
+ * de --run, sin entorno: si tiene una variable da EVAL_VAR_DESCONOCIDA y no
+ * cuenta como constante. Asi no se repiten las cuentas aqui con int (antes
+ * INT_MIN / -1 tronaba el compilador) y las comparaciones tambien cuentan. */
+static bool divisor_cero(const ASTNode *divisor) {
+    int error;
+    int v = evaluar_expr(divisor, NULL, &error);
+    return error == EVAL_OK && v == 0;
 }
 
 static void sema_check_expr(SemaCtx *ctx, const ASTNode *expr) {
@@ -168,11 +152,8 @@ static void sema_check_expr(SemaCtx *ctx, const ASTNode *expr) {
         case AST_BINARIA:
             sema_check_expr(ctx, expr->left);
             sema_check_expr(ctx, expr->right);
-            if (strcmp(expr->text, "/") == 0) {
-                int rval = 1;
-                if (is_const_zero(expr->right, &rval) && rval == 0) {
-                    report_sema_error(ctx, expr->line, expr->col, "E04", "división entre cero constante", NULL);
-                }
+            if (strcmp(expr->text, "/") == 0 && divisor_cero(expr->right)) {
+                report_sema_error(ctx, expr->line, expr->col, "E04", "división entre cero constante", NULL);
             }
             break;
 

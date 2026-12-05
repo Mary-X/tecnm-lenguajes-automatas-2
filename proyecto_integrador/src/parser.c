@@ -1,6 +1,8 @@
 /* parser.c - parser descendente recursivo LL(1) de Lenguajito. */
 #include "parser.h"
 
+#include <errno.h>
+#include <limits.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -118,8 +120,15 @@ static ASTNode *parse_primaria(Parser *p) {
 
     if (tok->type == TOK_NUM) {
         advance(p);
-        int val = (int)strtol(tok->lexeme, NULL, 10);
-        return ast_new_num(val, tok->line, tok->col);
+        /* el literal no lleva signo, asi que debe caber en 0..INT_MAX; antes
+         * 99999999999 daba la vuelta y se imprimia otro numero sin avisar */
+        errno = 0;
+        long val = strtol(tok->lexeme, NULL, 10);
+        if (errno == ERANGE || val > INT_MAX) {
+            report_syntax_error(p, tok->line, tok->col, "entero fuera del rango de int");
+            return NULL;
+        }
+        return ast_new_num((int)val, tok->line, tok->col);
     }
 
     if (tok->type == TOK_ID) {
