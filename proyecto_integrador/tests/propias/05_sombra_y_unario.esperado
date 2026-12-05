@@ -1,0 +1,6 @@
+x = -5
+_t1 = x + 10
+print _t1
+x.1 = 2
+print x.1
+print x

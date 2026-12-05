@@ -1,0 +1,9 @@
+i = 0
+L1:
+_t0 = i < 3
+ifFalso _t0 goto L2
+print i
+_t1 = i + 1
+i = _t1
+goto L1
+L2:
