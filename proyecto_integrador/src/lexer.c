@@ -133,9 +133,14 @@ Token *lexer_scan_all(const char *filename, const char *src, size_t *out_count, 
             continue;
         }
 
-        /* 8. Cualquier otra cosa es error léxico S01 */
-        char *bad = slice_str(src + i, 1);
-        i++; col++;
+        /* 8. Cualquier otra cosa es error léxico S01. Una letra como 'ñ' ocupa
+         * varios bytes en UTF-8: se toma completa para dar un solo error. */
+        size_t len = 1;
+        if ((unsigned char)c >= 0xC0) {
+            while (((unsigned char)src[i + len] & 0xC0) == 0x80) len++;
+        }
+        char *bad = slice_str(src + i, len);
+        i += len; col++;
         errors++;
         if (print_tokens) {
             printf("%s:%d:%d: error S01: carácter inválido '%s'\n", filename, start_line, start_col, bad);
