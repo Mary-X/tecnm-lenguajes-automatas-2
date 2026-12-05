@@ -1,0 +1,2 @@
+tests/propias/invalido7.lj:1:6: error S01: carácter inválido 'ñ'
+tests/propias/invalido7.lj:2:7: error S01: entero fuera del rango de int
