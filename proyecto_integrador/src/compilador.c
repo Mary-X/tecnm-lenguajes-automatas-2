@@ -4,7 +4,9 @@
  * Hecho (Hito 2): --run interpretando el AST (interprete.c).
  * Hecho (Hito 3): --tac genera el TAC (tac_gen.c, tac_expr.c), lo optimiza
  *                 (plegado.c, muerto.c) y lo imprime (tac.c).
- * TODO (Hito 4): generar ensamblador, ensamblar, enlazar y ejecutar.
+ * Hecho (Hito 4): --asm escribe el ensamblador x86-64 (AT&T) y --run ya no
+ *                 interpreta: genera el binario ELF con gcc y lo ejecuta
+ *                 (enlace.c). interprete.c se queda como lo del Hito 2.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -14,8 +16,8 @@
 #include "lexer.h"
 #include "parser.h"
 #include "semantica.h"
-#include "interprete.h"
 #include "tac.h"
+#include "codegen.h"
 
 /* Lee el archivo completo en memoria. Devuelve NULL si no se pudo abrir. */
 static char *leer_archivo(const char *ruta) {
@@ -32,6 +34,18 @@ static char *leer_archivo(const char *ruta) {
     buf[leidos] = '\0';
     fclose(f);
     return buf;
+}
+
+/* AST -> TAC optimizado. Lo usan --tac, --asm y --run. NULL si no se pudo. */
+static Tac *tac_optimizado(const ASTNode *raiz) {
+    Tac *t = tac_nuevo();
+    if (t == NULL || !generar_tac(t, raiz)) {
+        tac_liberar(t);
+        return NULL;
+    }
+    /* punto fijo: se repite mientras alguno de los dos pases cambie algo */
+    while (plegar_constantes(t) + eliminar_codigo_muerto(t) > 0) { }
+    return t;
 }
 
 int compilar(const char *ruta, const char *modo) {
@@ -65,31 +79,29 @@ int compilar(const char *ruta, const char *modo) {
         } else if (strcmp(modo, "--check") == 0) {
             int total = sema_check_program(ruta, raiz, errores_sintaxis);
             resultado = (total > 0) ? 1 : 0;
-        } else if (strcmp(modo, "--run") == 0) {
-            /* Hito 2: primero la misma revision de --check. Si hay errores
-             * se imprimen y no se ejecuta nada. */
+        } else if (strcmp(modo, "--tac") == 0 || strcmp(modo, "--asm") == 0
+                   || strcmp(modo, "--run") == 0) {
+            /* Los tres hacen primero la misma revision de --check: si hay
+             * errores se imprimen y no se genera nada. Si no:
+             * AST -> TAC -> plegar <-> codigo muerto -> y luego
+             *   --tac: imprime el TAC
+             *   --asm: imprime el ensamblador
+             *   --run: ensamblador -> gcc -> binario ELF -> ejecutar */
             int total = sema_check_program(ruta, raiz, errores_sintaxis);
             if (total > 0) {
                 resultado = 1;
             } else {
-                resultado = interpretar(raiz);
-            }
-        } else if (strcmp(modo, "--tac") == 0) {
-            /* Hito 3: la misma revision de --check; si hay errores no se
-             * genera nada. Si no, AST -> TAC -> plegar -> codigo muerto. */
-            int total = sema_check_program(ruta, raiz, errores_sintaxis);
-            if (total > 0) {
-                resultado = 1;
-            } else {
-                Tac *t = tac_nuevo();
-                if (t == NULL || !generar_tac(t, raiz)) {
+                Tac *t = tac_optimizado(raiz);
+                if (t == NULL) {
                     fprintf(stderr, "%s: no se pudo generar el TAC\n", ruta);
                     resultado = 1;
-                } else {
-                    /* punto fijo: se repite mientras alguno de los dos pases cambie algo */
-                    while (plegar_constantes(t) + eliminar_codigo_muerto(t) > 0) { }
+                } else if (strcmp(modo, "--tac") == 0) {
                     tac_imprimir(t, stdout);
                     resultado = 0;
+                } else if (strcmp(modo, "--asm") == 0) {
+                    resultado = generar_asm(t, stdout) ? 0 : 1;
+                } else {
+                    resultado = ejecutar_binario(t);
                 }
                 tac_liberar(t);
             }

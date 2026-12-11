@@ -1,0 +1,5 @@
+// INT_MIN / -1: el procesador truena con idivl, el backend usa negl
+int m = -2147483647 - 1;
+int d = -1;
+print(m / d);
+print(m * d);

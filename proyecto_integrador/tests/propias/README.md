@@ -64,6 +64,23 @@ Cada programa tiene su `.esperado` con el TAC exacto que debe salir, ya optimiza
 | `05_sombra_y_unario.lj` | menos unario y shadowing (`x.1`) | `05_sombra_y_unario.esperado` |
 | `06_desborde.lj` | `2147483647 + 1` y `-INT_MIN` se pliegan dando la vuelta, igual que en `--run` | `06_desborde.esperado` |
 
+## Pruebas de --run con el binario (Hito 4)
+
+Los `.out` se sacaron del intérprete del Hito 2. Con el Hito 4, `--run` ejecuta el binario generado y debe imprimir lo mismo.
+
+| Archivo | Qué cubre | Salida esperada |
+| :--- | :--- | :--- |
+| `run6.lj` | división entre una variable que vale 0: imprime `10`, el mensaje de error va a `stderr` y sale con 1 sin llegar al `print(5)` | `run6.out` |
+| `run7.lj` | `INT_MIN / -1` y `INT_MIN * -1` dan `-2147483648` sin tronar el programa | `run7.out` |
+| `run8.lj` | las seis comparaciones entre `-3` y `2`: `1 1 0 0 0 1` | `run8.out` |
+
+Para comprobarlas (desde `proyecto_integrador/`):
+
+```bash
+./lenguajito tests/propias/run7.lj --run | diff - tests/propias/run7.out && echo OK
+./lenguajito tests/propias/run6.lj --run; echo "codigo: $?"    # 10, el mensaje y codigo: 1
+```
+
 ## Casos límite (después del Hito 3)
 
 | Archivo | Qué cubre | Salida esperada |

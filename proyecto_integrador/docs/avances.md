@@ -46,7 +46,7 @@ Completa una sección antes de cada clase de avance. Tres bullets y el commit.
 
 ## Avance 4 · Sesión 35
 
-1. **Qué compila hoy** (comando exacto):
-2. **Qué falla y por qué**:
-3. **Qué sigue**:
-4. **Commit**:
+1. **Qué compila hoy** (comando exacto): `make`; `make test-hito3` pasa 15/15 y `./lenguajito tests/tac/01_folding.lj --tac` imprime `print 10`. Después del tag `v0.3-hito3` corregimos casos límite: `E04` ya no truena con `INT_MIN / -1`, un entero que no cabe en `int` es `S01`, el plegado da la vuelta como un `int` de 32 bits y la `ñ` cuenta como un solo `S01` (`invalido6` e `invalido7` en `tests/propias/`).
+2. **Qué falla y por qué**: `./lenguajito tests/validos/01_suma.lj --asm` responde "modo --asm todavia sin implementar" y sale con 1, porque todavía no existe el backend que pasa el TAC a ensamblador x86-64. Además, `--run` sigue interpretando el AST (`interprete.c`), y el Hito 4 pide que ejecute el binario generado. Por eso `make test-hito4` no pasa.
+3. **Qué sigue**: repartir el Hito 4 según el Plan del Hito 4: `codegen.h` y `asm_expr.c` (Oscar), `asm_marco.c` (José Manuel), `asm_control.c` (Héctor), `--asm` y `--run` en `compilador.c` y `enlace.c` (Jordi), y pruebas propias de `--run`, README, entrega y guion (María). Meta: `make test` en verde (20/20) y tag `v1.0-hito4` en la sesión 40.
+4. **Commit**: `756a05f`
